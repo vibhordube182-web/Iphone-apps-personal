@@ -481,7 +481,7 @@
     <div class="updated" id="streak"></div>
     <div class="updated" id="updated"></div>
     <button class="pill" id="alertLink" type="button" hidden style="margin-top:14px">Morning alert settings</button>
-    <div style="margin-top:8px;font-size:11px;opacity:.5">Build 2026-11-19 photos</div>
+    <div style="margin-top:8px;font-size:11px;opacity:.5">Build 2026-12-15 signin</div>
   </footer>
 </main>
 <div id="reader" hidden role="dialog" aria-modal="true" aria-label="Today’s reading">
@@ -1342,7 +1342,10 @@ function lyceumMain() {
   if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone && !store("lyceum-banner")) $("install").hidden = false;
   /* ---- morning alert (Web Push) ---- */
   var VAPID_PUBLIC = "BMlqRDcKziZ_BnZxIYy1a0Et_I3rf-v1kUsgeXP_WaFl9dB9t7vZPHLM8vr_Jyd7YWRlJfP_P-xSTbdTiOiIR-k";
-  var REPO = "https://github.com/vibhordube182-web/Iphone-apps-personal/settings/secrets/actions/";
+  // GitHub shows "404 Not found" for settings pages when you are signed out, so the link goes through the sign-in page,
+  // which sends you straight on to the right page (and skips the sign-in if you are already signed in).
+  var REPO_PATH = "/vibhordube182-web/Iphone-apps-personal/settings/secrets/actions/";
+  function githubLink(name) { return "https://github.com/login?return_to=" + encodeURIComponent(REPO_PATH + name); }
   var DEFAULT_TZ = "Australia/Melbourne";   // what the sender assumes when the code has no timezone
   function currentTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TZ; } catch (e) { return DEFAULT_TZ; } }
   function connectionCode(sub) { var o = sub.toJSON(); o.tz = currentTz(); return JSON.stringify(o); }
@@ -1378,7 +1381,7 @@ function lyceumMain() {
       box.appendChild(acts);
     } else {
       var tzNow = currentTz(), changed = kind === "tz";
-      var url = REPO + (changed ? "PUSH_SUBSCRIPTION" : "new");
+      var url = githubLink(changed ? "PUSH_SUBSCRIPTION" : "new");
       var json = connectionCode(sub);
       box.appendChild(el("h4", null, changed ? "Your timezone changed to " + tzNow.replace(/_/g, " ") : "One last step to connect this phone"));
       box.appendChild(el("p", null, changed
@@ -1391,7 +1394,7 @@ function lyceumMain() {
       a2.appendChild(pill("Copy link", "", function () { copyText(url, null, "Link copied"); }));
       a2.appendChild(pill(changed ? "Done" : "I’ve added it", "", function () { store("lyceum-push-done", 1); store("lyceum-tz", tzNow); box.hidden = true; }));
       box.appendChild(a2);
-      var urlLine = el("p", "why", url); urlLine.style.cssText = "font:11px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;margin:2px 0 0"; box.appendChild(urlLine);
+      var urlLine = el("p", "why", "Sign in to GitHub as vibhordube182-web if it asks. Opens: github.com" + REPO_PATH + (changed ? "PUSH_SUBSCRIPTION" : "new")); urlLine.style.cssText = "font:11px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;margin:2px 0 0"; box.appendChild(urlLine);
     }
   }
   function refreshAlert(forceConnect) {
