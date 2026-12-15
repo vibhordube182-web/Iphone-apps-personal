@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" style="background:#000">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Longform</title>
+<meta name="description" content="YouTube without Shorts. Pure black, built for OLED.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-touch.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Longform">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main id="screens"></main>
+<div class="fade-under"></div>
+<div id="mini" class="mini glass" hidden></div>
+<div class="dock">
+  <nav class="tabs glass" id="tabs" style="--i:0">
+    <i class="pill"></i>
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3.5 10.8 12 3.5l8.5 7.3V20a.8.8 0 0 1-.8.8H15v-5.6H9v5.6H4.3a.8.8 0 0 1-.8-.8z"/></svg><span>Home</span></button>
+    <button data-tab="subs"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M7 3h10"/><path d="m10.5 10 4 2.5-4 2.5z" class="solid"/></svg><span>Subscriptions</span></button>
+    <button data-tab="library"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9.5h17"/><path d="M9 14.5h6"/></svg><span>Library</span></button>
+  </nav>
+  <button class="searchbtn glass" data-tab="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.4 4.4"/></svg></button>
+</div>
+<div id="player" class="player" aria-hidden="true"></div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

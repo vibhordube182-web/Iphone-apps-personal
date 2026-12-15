@@ -8,7 +8,7 @@ on:
     - cron: "7 * * * *"
   push:
     branches: [main]
-    paths: ["web/**", "reelmatch/**", "scripts/**", ".github/workflows/daily-edition.yml"]
+    paths: ["web/**", "reelmatch/**", "longform/**", "scripts/**", ".github/workflows/daily-edition.yml"]
   workflow_dispatch:
     inputs:
       send_alert:
@@ -43,11 +43,12 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: python scripts/fetch_news.py
       - uses: actions/configure-pages@v5
-      - name: Assemble the site (Lyceum at the root, ReelMatch under /reelmatch/)
+      - name: Assemble the site (Lyceum at the root, ReelMatch under /reelmatch/, Longform under /longform/)
         run: |
-          mkdir -p _site/reelmatch
+          mkdir -p _site/reelmatch _site/longform
           cp -r web/. _site/
           rsync -a --exclude test --exclude server.js --exclude data.json reelmatch/ _site/reelmatch/
+          rsync -a --exclude test longform/ _site/longform/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

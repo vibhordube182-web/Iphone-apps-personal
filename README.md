@@ -24,6 +24,24 @@ The job runs every hour. Each run refreshes the news, publishes the site and sen
 
 Run *Daily edition* manually to send a test push. Pushes are skipped when the secrets are missing.
 
+## Longform (YouTube without Shorts)
+
+`longform/` is an installable web app that replaces the YouTube app for watching: pure `#000` (OLED), a floating glass tab bar with a separate search button, a mini player, Continue watching, Watch later and history. **Shorts never appear.** Three layers keep them out:
+
+1. Channel feeds and channel pages use YouTube's long-form upload playlists (`UULF…`), which never contain Shorts.
+2. Trending, search and everything else is filtered by length (60s or less, or up to 3 minutes when marked `#shorts` or tagged `shorts`). *Strict Shorts filter* in Settings hides anything under 3 minutes.
+3. Pasted `/shorts/` links are refused.
+
+It uses the official YouTube Data API and the official embedded player (ads inside videos still play). It is not signed in to your Google account: subscriptions, history and Watch later are stored on the phone. Four channels (PewDiePie, Sidemen, Linus Tech Tips, MrWhoseTheBoss) are added on first run; add or remove others from the Subscriptions tab.
+
+Setup (free, about 3 minutes): in Google Cloud Console create a project, enable *YouTube Data API v3*, create an **API key** and restrict it to your site's address (HTTP referrer `https://<you>.github.io/*`). Open `https://<you>.github.io/<repo>/longform/` in Safari, paste the key, then Share, **Add to Home Screen**. The daily quota is 10,000 units (a search costs 100, everything else 1); Settings shows what you have used.
+
+Limits of a web app: no background audio with the screen locked, and no Picture in Picture outside the video's own fullscreen player.
+
+```sh
+NODE_PATH=$(npm root -g) node longform/test/e2e.cjs [screenshot-dir]   # Playwright, YouTube mocked
+```
+
 ## Native app without a Mac
 
 GitHub's macOS servers build the app for you.
