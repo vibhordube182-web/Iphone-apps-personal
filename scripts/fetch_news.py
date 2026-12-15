@@ -2,6 +2,7 @@
 """Fetch RSS/Atom feeds and write web/news.json (the morning edition)."""
 import html, json, os, re, ssl, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -193,10 +194,65 @@ YT_CHANNELS = {"PewDiePie": ("@PewDiePie", "pewdie"), "Sidemen": ("@Sidemen", "s
 YT_FEED = "https://www.youtube.com/feeds/videos.xml?"
 
 
+_CASE = {"pubdate": "pubDate", "lastbuilddate": "lastBuildDate"}
+
+
+class _Tolerant(HTMLParser):
+    """Reads a feed that is not well-formed XML (a stray tag, a bare ampersand) into the same kind of tree, so one typo on
+    the publisher's side does not throw the whole feed away. Namespace prefixes are dropped (media:thumbnail -> thumbnail)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = ET.Element("feed")
+        self.stack = [self.root]
+
+    @staticmethod
+    def _name(tag):
+        t = tag.split(":")[-1]
+        return _CASE.get(t, t)
+
+    def handle_starttag(self, tag, attrs):
+        el = ET.SubElement(self.stack[-1], self._name(tag), {k: v or "" for k, v in attrs})
+        self.stack.append(el)
+
+    def handle_startendtag(self, tag, attrs):
+        ET.SubElement(self.stack[-1], self._name(tag), {k: v or "" for k, v in attrs})
+
+    def handle_endtag(self, tag):
+        name = self._name(tag)
+        for i in range(len(self.stack) - 1, 0, -1):     # close the nearest open tag of that name; ignore a stray one
+            if self.stack[i].tag == name:
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data):
+        el = self.stack[-1]
+        if len(el):
+            el[-1].tail = (el[-1].tail or "") + data
+        else:
+            el.text = (el.text or "") + data
+
+    def unknown_decl(self, data):                        # <![CDATA[ ... ]]>
+        if data.startswith("CDATA["):
+            self.handle_data(data[6:])
+
+
+def parse_feed(raw):
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError:
+        parser = _Tolerant()
+        parser.feed(raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw)
+        parser.close()
+        if not parser.root.findall(".//item") and not parser.root.findall(".//entry"):
+            raise
+        return parser.root
+
+
 def _xml(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Lyceum/1.0"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        return ET.fromstring(r.read())
+        return parse_feed(r.read())
 
 
 def youtube_channel_id(handle):
