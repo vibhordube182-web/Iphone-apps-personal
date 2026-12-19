@@ -60,7 +60,8 @@ const P={
 const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const logo=(s=26)=>`<svg width="${s}" height="${s*.86}" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="7" width="7" height="14" rx="1.2" fill="#2d6bf0"/><rect x="12.2" y="1" width="3.6" height="22" rx="1" fill="#fff"/><rect x="20" y="4" width="7" height="14" rx="1.2" fill="#d6293f"/></svg>`;
 const vb=u=>U[u].role!=='member'?`<span class="vb" title="Verified ${ROLE[U[u].role]}">${ic('badge',14)}<span class="sr">Verified ${ROLE[U[u].role]}</span></span>`:'';
-const poster=(id,c='')=>{const f=FILMS[id];return `<div class="poster ${c}" style="--h:${f.h}" role="img" aria-label="${esc(f.t)} poster placeholder">${f.type==='tv'?`<span class="tv tag">TV</span>`:''}<b>${esc(f.t)}</b></div>`};
+const poster=(id,c='')=>{const f=FILMS[id],has=POSTERS.has(id);return `<div class="poster ${c} ${has?'has':''}" style="--h:${f.h}" role="img" aria-label="${esc(f.t)} poster">${has?`<img src="posters/${id}.jpg" alt="" loading="lazy" decoding="async">`:''}${f.type==='tv'?`<span class="tv tag">TV</span>`:''}<b>${esc(f.t)}</b></div>`};
+const bd=(id,c='bd')=>POSTERS.has(id)?`<img class="${c}" src="posters/${id}.jpg" alt="" aria-hidden="true">`:`<span class="${c} bdf" style="--h:${FILMS[id].h}"></span>`;
 const ava=(u,c='')=>`<span class="ava ${c}" style="--h:${U[u].hue}" aria-hidden="true">${esc(U[u].n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 const stars=r=>`<span class="rate">${ic('star',12)}${r.toFixed(1)}</span>`;
 const fdate=d=>{const t=new Date(d+'T12:00:00');return t.getDate()+' '+t.toLocaleString('en',{month:'short'})};
@@ -141,6 +142,8 @@ VIEWS.home=()=>{
   const lp=loops();
   const feed=REVIEWS.filter(r=>S.follows.includes(r.u)&&!S.blocked.includes(r.u)&&!S.muteU.includes(r.u));
   const tr=TREND.map((t,i)=>{const f=FILMS[t.f];return `<a class="trow" href="#film-${t.f}"><span class="rank">${i+1}</span>${poster(t.f,'sm w-sm')}<div class="grow"><div class="ttl ell">${esc(f.t)}</div><div class="meta">${f.y} · ${esc(f.g)}</div></div><div style="text-align:right">${mvh(t.mv)}<div class="meta mono" style="font-size:11px">${fmt(f.w)} watched</div></div></a>`}).join('');
+  const t0=TREND[0],f0=FILMS[t0.f];
+  const feat=`<a class="feat" href="#film-${t0.f}">${bd(t0.f,'fimg')}<div class="fin"><span class="lab" style="color:var(--tx)">№1 this week</span><div class="t-head" style="font-size:30px;line-height:1;margin:6px 0 4px">${esc(f0.t)}</div><div class="meta" style="color:#c9c9d2">${esc(f0.d)} · ${mvh(t0.mv)} · ${fmt(f0.w)} watched</div></div></a>`;
   const hd=dbs().filter(d=>d.type==='review'&&!d.ended);
   const h2=D('inc-int');
   return `
@@ -149,7 +152,7 @@ VIEWS.home=()=>{
     <h1 class="h1">Take a side.</h1><p class="sub">Log it. Argue it. Find out who is wrong.</p>
     ${lp.length?`${sec('Open loops',`<span class="lab">${lp.length} pinned</span>`)}<div class="stack">${lp.map(openLoop).join('')}</div>`:''}
     ${sec('Hot debate',`<span class="live"><i></i>Live</span>`)}
-    <div class="hero"><div class="row between"><span class="fmt">${typeName.open}</span><span class="meta">${hero.left}</span></div>
+    <div class="hero">${bd("inarritu","hbd")}<span class="glowA"></span><span class="glowB"></span><div class="row between"><span class="fmt">${typeName.open}</span><span class="meta">${hero.left}</span></div>
       <div class="q">${esc(hero.q)}</div>
       <a class="film" href="#film-inarritu">${poster('inarritu','sm w-sm')}<div class="meta">${esc(f.d)}<br>New release · title placeholder</div></a>
       ${S.votes.inarritu?resultBlock(hero):picks(hero)}${S.votes.inarritu?'':lockedBar()}
@@ -157,7 +160,7 @@ VIEWS.home=()=>{
     ${sec('Now watching',`<span class="lab">Followed</span>`)}
     <div class="hs">${NOWW.filter(n=>S.follows.includes(n.u)).map(n=>`<a href="#film-${n.f}" style="width:92px">${poster(n.f,'w-md')}<div class="row" style="gap:6px;margin-top:6px">${ava(n.u,'')} <span class="meta ell">${esc(U[n.u].h)}</span></div></a>`).join('')||'<div class="empty" style="width:100%">Follow people to see what they are watching.</div>'}</div>
     ${sec('Trending now','<a href="#films">All films</a>')}
-    <div class="card" style="padding:4px 14px">${tr}</div>
+    ${feat}<div class="card" style="padding:4px 14px;margin-top:10px">${tr.split('</a>').slice(1).join('</a>').replace(/^<a class="trow"/,'<a class="trow"')}</div>
     ${sec('Head to head')}${debateCard(h2)}
     ${sec('Hot review challenges','<a href="#debates">All debates</a>')}
     <div class="stack">${hd.map(d=>debateCard(d)).join('')}</div>
@@ -208,7 +211,7 @@ VIEWS.films=()=>{
 VIEWS.film=id=>{
   const f=FILMS[id];if(!f)return VIEWS.home();
   const log=S.logs.find(l=>l.f===id),ds=dbs().filter(d=>d.film===id||(d.films||[]).includes(id)),rv=REVIEWS.filter(r=>r.f===id);
-  return `<div class="page"><a class="back" href="#films">${ic('back',16)} Films</a>
+  return `<div class="page fp"><div class="fbd">${bd(id)}</div><a class="back" href="#films">${ic('back',16)} Films</a>
   <div class="row top" style="gap:16px">${poster(id,'w-lg')}<div class="grow"><div class="row" style="gap:6px;margin-bottom:8px"><span class="tag">${f.type==='tv'?'TV':'Film'}</span>${f.ph?'<span class="tag a">New release</span>':''}</div>
     <h1 class="h1" style="font-size:36px">${esc(f.t)}</h1><div class="meta">${f.y} · ${esc(f.d)}</div><div class="meta">${esc(f.g)}</div>${f.crowd?`<div class="row" style="margin-top:10px;gap:6px"><span class="big mono" style="font-size:22px">${f.crowd.toFixed(1)}</span><span class="meta">crowd, sample</span></div>`:''}</div></div>
   <p style="margin:18px 0 6px;color:#d4d4db">${esc(f.line)}</p>
@@ -249,7 +252,7 @@ VIEWS.debate=id=>{
   const v=S.votes[id],t=tally(d),th=threadOf(id);
   if(v&&S.seen[id]!==replyCount(id)){S.seen[id]=replyCount(id);save()}
   let subj='';
-  if(d.type==='h2h'||d.type==='team')subj=`<div class="row" style="gap:12px;margin:14px 0 2px"><a href="#film-${d.films[0]}" style="width:84px">${poster(d.films[0],'sm')}</a><span style="font:italic 500 18px var(--serif);color:var(--dim)">vs</span><a href="#film-${d.films[1]}" style="width:84px">${poster(d.films[1],'sm')}</a></div>`;
+  if(d.type==='h2h'||d.type==='team')subj=`<div class="duel"><a class="dA" href="#film-${d.films[0]}">${poster(d.films[0],'sm')}</a><i class="dseam"></i><a class="dB" href="#film-${d.films[1]}">${poster(d.films[1],'sm')}</a></div>`;
   else if(d.type==='review'){const r=REVIEWS.find(x=>x.id===d.rev);subj=`<div class="card" style="margin-top:14px"><div class="row" style="gap:8px">${ava(r.u)}<div><b>${esc(U[r.u].n)}</b>${vb(r.u)}<div class="meta">${esc(U[r.u].outlet)} on <a href="#film-${r.f}" style="border-bottom:1px solid var(--line2)">${esc(FILMS[r.f].t)}</a></div></div></div><div class="v-critic" style="margin-top:10px">“${esc(r.txt)}”</div></div>`}
   else subj=`<a class="row" href="#film-${d.film}" style="gap:12px;margin:14px 0 2px">${poster(d.film,'sm w-sm')}<div><div class="ttl">${esc(FILMS[d.film].t)}</div><div class="meta">${FILMS[d.film].y} · ${esc(FILMS[d.film].d)}</div></div></a>`;
   const cats=d.type==='h2h'?`${sec('By category',`<span class="lab">${v?'Pick each one':'Locked'}</span>`)}${v?`<div class="cats">${CATS.map(c=>{const k=v.cats[c];return `<div><div class="cat-h"><span style="text-transform:capitalize">${c}</span>${k?`<span class="mono dim" style="font-size:11px">you: ${k}</span>`:'<span class="dim">Choose to reveal</span>'}</div>${k?splitBar(id+c,catTally(d,c).pA,0,{slim:true,nolabel:true,sideA:sideLabel(d,'A'),sideB:sideLabel(d,'B')})+`<div class="sl mono" style="font-size:11px"><span>${catTally(d,c).pA}%</span><span>${100-catTally(d,c).pA}%</span></div>`:lockedBar('',true)+`<div class="cat-pick"><button data-a="cat" data-d="${id}" data-c="${c}" data-s="A"><span>A · ${esc(sideLabel(d,'A'))}</span></button><button data-a="cat" data-d="${id}" data-c="${c}" data-s="B"><span>${esc(sideLabel(d,'B'))} · B</span></button></div>`}</div>`}).join('')}</div>`:`<div class="gate" style="padding:16px">${ic('lock',18)}<div style="margin-top:6px">Vote first. Then break it down by story, visuals, score, performances, rewatchability and emotional punch.</div></div>`}`:'';
@@ -476,11 +479,12 @@ ACT.result=d=>{
    <div class="meta mono" style="margin:6px 0 16px">${fmt(t.n)} picked a side · ${esc(sideLabel(deb,lead))} leads</div>
    ${qa?`<blockquote style="border-color:var(--blue)">“${esc(qa.t)}”<small>Strongest on A · ${esc(U[qa.u].n)}</small></blockquote><div style="height:12px"></div>`:''}
    ${qb?`<blockquote style="border-color:var(--red)">“${esc(qb.t)}”<small>Strongest on B · ${esc(U[qb.u].n)}</small></blockquote>`:''}</div>
-   <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri grow" data-a="copyres" data-d="${d.d}">${ic('share',15)} Copy as text</button><button class="btn" data-a="close">Close</button></div>`);
+   <div class="row" style="gap:8px;margin-top:14px"><button class="btn pri grow" data-a="copyres" data-d="${d.d}">${ic('share',15)} Copy as text</button><button class="btn" data-a="copylink">Link</button></div>`);
   track('result_card_open',{debate:d.d});
 };
 ACT.copyres=d=>{const deb=D(d.d),t=tally(deb);const s=`${deb.q}\n${sideLabel(deb,'A')} ${t.pA}% · ${100-t.pA}% ${sideLabel(deb,'B')}\n${fmt(t.n)} picked a side on Crosscut`;
   try{navigator.clipboard.writeText(s).then(()=>toast('Copied.'),()=>toast('Copy blocked here. Select the card text instead.'))}catch(e){toast('Copy blocked here.')}track('result_share',{debate:d.d})};
+ACT.copylink=()=>{try{navigator.clipboard.writeText(location.href).then(()=>toast('Link copied.'),()=>toast('Copy blocked here.'))}catch(e){toast('Copy blocked here.')}track('link_copy')};
 ACT.reset=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=seed();save();location.hash='home';render();toast('Prototype reset.')};
 ACT.sendchat=(d,el,e)=>{};
 
@@ -536,4 +540,5 @@ function playAnims(){
 }
 window.addEventListener('hashchange',()=>{closeSheet(true);render(false)});
 shell();render(false);
+if(!reduce&&!sessionStorage.getItem('cc_splash')){try{sessionStorage.setItem('cc_splash','1')}catch(e){}const sp=document.createElement('div');sp.className='splash';sp.innerHTML='<div class="sp"><i class="sa"></i><i class="ss"></i><i class="sb"></i></div><span class="t-head">Crosscut</span>';document.body.appendChild(sp);setTimeout(()=>sp.classList.add('out'),1000);setTimeout(()=>sp.remove(),1500)}
 if(location.hash==='#search')searchSheet();

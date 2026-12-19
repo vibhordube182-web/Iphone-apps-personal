@@ -130,3 +130,7 @@ const RAIL={
   user:['Profile','Follow graph','Following someone changes the Home feed immediately.'],
   chat:['Messages','Safety','Report, block and mute are one tap away.']
 };
+
+/* Poster images: Wikipedia film infobox thumbnails (fair-use posters, shown for identification).
+   In the real build these come from TMDB (attribution required). Missing ones fall back to grain tiles. */
+const POSTERS=new Set(['inception','interstellar','dune2','parasite','eeaao','br2049','tdk','fury','pastlives','drive','arrival','whiplash','mulholland','heat']);
