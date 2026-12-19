@@ -367,3 +367,5 @@ a.card:hover{border-color:var(--line2);transform:translateY(-1px)}
 @keyframes sps{from{left:5%}60%{left:72%}}
 @media (prefers-reduced-motion:reduce){.page>*{animation:none}.splash{display:none}}
 .split.locked .lk{z-index:2;background:rgba(9,9,11,.82)}
+.poster.tc{background:#000}.poster.tc img{object-fit:contain}.poster.tc::before{background:none}
+.poster.sm .tv{display:none}.poster .tv{height:16px;font-size:8px;padding:0 6px}

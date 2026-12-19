@@ -60,7 +60,7 @@ const P={
 const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const logo=(s=26)=>`<svg width="${s}" height="${s*.86}" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="7" width="7" height="14" rx="1.2" fill="#2d6bf0"/><rect x="12.2" y="1" width="3.6" height="22" rx="1" fill="#fff"/><rect x="20" y="4" width="7" height="14" rx="1.2" fill="#d6293f"/></svg>`;
 const vb=u=>U[u].role!=='member'?`<span class="vb" title="Verified ${ROLE[U[u].role]}">${ic('badge',14)}<span class="sr">Verified ${ROLE[U[u].role]}</span></span>`:'';
-const poster=(id,c='')=>{const f=FILMS[id],has=POSTERS.has(id);return `<div class="poster ${c} ${has?'has':''}" style="--h:${f.h}" role="img" aria-label="${esc(f.t)} poster">${has?`<img src="posters/${id}.jpg" alt="" loading="lazy" decoding="async">`:''}${f.type==='tv'?`<span class="tv tag">TV</span>`:''}<b>${esc(f.t)}</b></div>`};
+const poster=(id,c='')=>{const f=FILMS[id],has=POSTERS.has(id);return `<div class="poster ${c} ${has?'has':''} ${TITLECARD.has(id)?'tc':''}" style="--h:${f.h}" role="img" aria-label="${esc(f.t)} poster">${has?`<img src="posters/${id}.jpg" alt="" loading="lazy" decoding="async">`:''}${f.type==='tv'?`<span class="tv tag">TV</span>`:''}<b>${esc(f.t)}</b></div>`};
 const bd=(id,c='bd')=>POSTERS.has(id)?`<img class="${c}" src="posters/${id}.jpg" alt="" aria-hidden="true">`:`<span class="${c} bdf" style="--h:${FILMS[id].h}"></span>`;
 const ava=(u,c='')=>`<span class="ava ${c}" style="--h:${U[u].hue}" aria-hidden="true">${esc(U[u].n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`;
 const stars=r=>`<span class="rate">${ic('star',12)}${r.toFixed(1)}</span>`;

@@ -133,4 +133,5 @@ const RAIL={
 
 /* Poster images: Wikipedia film infobox thumbnails (fair-use posters, shown for identification).
    In the real build these come from TMDB (attribution required). Missing ones fall back to grain tiles. */
-const POSTERS=new Set(['inception','interstellar','dune2','parasite','eeaao','br2049','tdk','fury','pastlives','drive','arrival','whiplash','mulholland','heat']);
+const POSTERS=new Set(['inception','interstellar','dune2','parasite','eeaao','br2049','tdk','fury','pastlives','drive','arrival','whiplash','mulholland','heat','oppenheimer']);
+const TITLECARD=new Set(['succession','bear']); /* Wikipedia only has a title card for these two */
