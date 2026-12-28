@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Ganit Yatra server: serves the app and a small JSON API. No dependencies.
+// Kyun? server: serves the app and a small JSON API. No dependencies.
 //   node server.js            -> http://localhost:8080
 //   PORT, DATA_FILE, TEACHER_CODE (required to create teacher accounts, if set), TZ_OFFSET_MIN (default 330 = IST)
 // Run it behind HTTPS (Render, Fly, Railway, a school server with a reverse proxy).
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const PUB = path.join(__dirname, "public");
-for (const f of ["js/lib.js", "js/syllabus.js", "js/core.js"]) require(path.join(PUB, f));
-for (const f of fs.readdirSync(path.join(PUB, "js/skills")).sort()) require(path.join(PUB, "js/skills", f));
+for (const f of ["js/lib.js", "js/labs.js", "js/syllabus.js", "js/core.js"]) require(path.join(PUB, f));
+for (const dir of ["js/skills", "js/lessons"]) for (const f of fs.readdirSync(path.join(PUB, dir)).sort()) require(path.join(PUB, dir, f));
 const GY = globalThis.GY;
 
 function createServer({ dataFile = process.env.DATA_FILE || path.join(__dirname, "data", "data.json"), teacherCode = process.env.TEACHER_CODE || "" } = {}) {
@@ -74,7 +74,7 @@ function createServer({ dataFile = process.env.DATA_FILE || path.join(__dirname,
 
 if (require.main === module) {
   const server = createServer(), port = Number(process.env.PORT || 8080);
-  server.listen(port, () => console.log(`Ganit Yatra on http://localhost:${port}` + (process.env.TEACHER_CODE ? "" : "  (set TEACHER_CODE to restrict teacher sign-up)")));
+  server.listen(port, () => console.log(`Kyun? on http://localhost:${port}` + (process.env.TEACHER_CODE ? "" : "  (set TEACHER_CODE to restrict teacher sign-up)")));
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { server.flush(); process.exit(0); });
 }
 module.exports = { createServer };

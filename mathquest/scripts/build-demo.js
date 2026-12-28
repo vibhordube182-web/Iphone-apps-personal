@@ -6,7 +6,7 @@ let html = read("index.html")
   .replace('<link rel="stylesheet" href="css/app.css">', () => `<style>\n${read("css/app.css")}</style>`)
   .replace('<script src="config.js"></script>\n', "")
   .replace(/<script src="(js\/[^"]+)"><\/script>/g, (_, f) => `<script>\n${read(f).replace(/<\/script/gi, "<\\/script")}</script>`);
-const out = process.argv[2] || path.join(__dirname, "../dist/ganit-yatra-demo.html");
+const out = process.argv[2] || path.join(__dirname, "../dist/kyun-demo.html");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
 console.log(out, Math.round(html.length / 1024) + " KB");

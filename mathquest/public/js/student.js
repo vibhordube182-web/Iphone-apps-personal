@@ -27,28 +27,37 @@
     async home() {
       await load();
       const s = state.student, c = state.class, lvl = Math.floor(s.xp / 250) + 1;
-      const hello = s.today.n === 0 ? "Ready for today's adventure?" : s.today.n < 10 ? "Great start! Keep going." : "Wow, you are on fire today!";
       const hw = state.homework.filter((h) => h.done < h.total);
       const ch = syllabus();
+      // Today's "why": the first unexplored topic from the syllabus, rotating daily.
+      const fresh = GY.skillsFor(c.board, c.grade).filter((id) => GY.lessons[id] && !s.learned.includes(id));
+      const wonder = fresh.length ? fresh[Math.floor(Date.now() / 86400000) % fresh.length] : null;
+      const current = Math.max(0, ch.findIndex((x) => chapterProgress(x) < 0.75));
+      const missions = Object.values(GY.missions).filter((m) => m.grades.includes(c.grade));
+      const nextMission = missions.find((m) => !(m.id in s.missions)) || missions[0];
       ui.show(
-        `<div class="card hero"><div class="row">${ui.mascot(s.today.n >= 10 ? "wow" : "happy")}<div class="grow"><h1>Namaste, ${esc(s.name.split(" ")[0])}!</h1><p class="muted">${hello}</p></div></div>
-          <div class="row"><span class="pill">🪙 ${s.coins}</span><span class="pill">🔥 ${s.streak} day${s.streak === 1 ? "" : "s"}</span><span class="pill">⭐ Level ${lvl}</span></div>
-          <p class="small muted">${250 - (s.xp % 250)} XP to level ${lvl + 1}</p>${ui.bar((s.xp % 250) / 250)}</div>
-        <button class="sun big" data-daily>🎯 Today's Mission · ${s.today.n >= 10 ? "play again" : "10 questions"}</button>
-        ${hw.map((h) => `<div class="card"><div class="row"><h3 class="grow">📚 ${esc(h.title)}</h3><button class="primary" data-hw="${h.id}">Do it</button></div>${ui.bar(h.done / h.total, "good")}<p class="small muted">${h.done} of ${h.total} done${h.due ? " · due " + esc(h.due) : ""}</p></div>`).join("")}
-        <h2>🎮 Game zone</h2>
-        <div class="grid">
-          <button class="tile" data-sprint><div class="icon">🚀</div><b>Rocket Sprint</b><div class="small muted">60 seconds. How many can you solve?</div></button>
-          <button class="tile" data-memory><div class="icon">🃏</div><b>Memory Match</b><div class="small muted">Find the matching pairs</div></button>
-          <button class="tile" data-me><div class="icon">${esc(s.avatar)}</div><b>My Room</b><div class="small muted">Badges, avatars and progress</div></button>
+        `<header class="top"><button class="avatar" data-me aria-label="My room">${esc(s.avatar)}</button><div class="grow"><b>${esc(s.name.split(" ")[0])}</b><div class="xp"><span>Level ${lvl}</span>${ui.bar((s.xp % 250) / 250)}</div></div><span class="pill">🪙 ${s.coins}</span><span class="pill">🔥 ${s.streak}</span></header>
+        ${wonder ? `<button class="wonder strand-${GY.tone(GY.skills[wonder])}" data-wonder="${wonder}"><span class="eyebrow">Today’s big question</span><span class="q">${GY.lessons[wonder].why.hook}</span><span class="go">Find out →</span><span class="mark" aria-hidden="true">?</span></button>`
+          : `<div class="wonder strand-num"><span class="q">You have explored every “why” in Class ${c.grade}!</span><span class="mark" aria-hidden="true">★</span></div>`}
+        ${hw.map((h) => `<div class="card hw"><div class="row"><h3 class="grow">📚 ${esc(h.title)}</h3><button class="primary" data-hw="${h.id}">Do it</button></div>${ui.bar(h.done / h.total, "good")}<p class="small muted">${h.done} of ${h.total} done${h.due ? " · due " + esc(h.due) : ""}</p></div>`).join("")}
+        <div class="duo">
+          ${nextMission ? `<button class="tile feature" data-missions><span class="story-icon">${nextMission.icon}</span><b>Real-life missions</b><span class="small muted">${nextMission.title}</span></button>` : ""}
+          <button class="tile feature" data-daily><span class="story-icon">🎯</span><b>Today’s practice</b><span class="small muted">10 questions picked for you</span></button>
         </div>
-        <h2>🗺️ Your Yatra · Class ${c.grade} ${esc(c.board)}</h2>
-        <div class="path">${ch.map((x, i) => { const p = chapterProgress(x); return `<button class="tile card island" data-ch="${i}"><div class="row"><span class="num">${GY.skills[x.skills[0]]?.icon || "📘"}</span><div class="grow"><b>${i + 1}. ${esc(x.title)}</b>${ui.bar(p, p >= 0.75 ? "good" : "")}</div><span aria-hidden="true">${p >= 0.99 ? "🏆" : p > 0 ? "🚶" : "›"}</span></div></button>`; }).join("")}</div>
+        <h2>Your journey <span class="muted small">Class ${c.grade} ${esc(c.board)}</span></h2>
+        <ol class="trail">${ch.map((x, i) => { const p = chapterProgress(x), d = GY.skills[x.skills[0]]; const seen = x.skills.filter((id) => s.learned.includes(id)).length; return `<li class="${p >= 0.75 ? "done" : i === current ? "here" : ""}"><button data-ch="${i}" class="strand-${GY.tone(d)}"><span class="node">${p >= 0.75 ? "✓" : d?.icon || "📘"}</span><span class="grow"><b>${esc(x.title)}</b><span class="small muted">${i === current ? "You are here · " : ""}${seen}/${x.skills.length} whys explored</span>${ui.bar(p, p >= 0.75 ? "good" : "")}</span></button></li>`; }).join("")}</ol>
+        <h2>Play</h2>
+        <div class="duo">
+          <button class="tile feature" data-sprint><span class="story-icon">🚀</span><b>Rocket Sprint</b><span class="small muted">60 seconds on the clock</span></button>
+          <button class="tile feature" data-memory><span class="story-icon">🃏</span><b>Memory Match</b><span class="small muted">Find the pairs</span></button>
+        </div>
         <div class="card"><h3>🤝 Class team goal this week</h3>${ui.bar(state.classGoal.have / state.classGoal.want, "good")}<p class="small muted">${state.classGoal.have} of ${state.classGoal.want} correct answers, together</p>
         ${state.leaders.length ? `<h3>🌟 Stars of the week</h3>${state.leaders.map((l, i) => `<div class="row between"><span>${["🥇", "🥈", "🥉", "4.", "5."][i]} ${esc(l.avatar)} ${esc(l.name)}${l.me ? " (you)" : ""}</span><b>${l.xp} XP</b></div>`).join("")}` : ""}</div>
         <p class="center"><button class="link" data-out>Sign out</button></p>`,
         {
-          "[data-daily]": () => S.play({ title: "Today's Mission", skills: dailySkills(), count: 10 }),
+          "[data-wonder]": (el) => S.learn(el.dataset.wonder),
+          "[data-missions]": () => S.missions(),
+          "[data-daily]": () => S.play({ title: "Today's practice", skills: dailySkills(), count: 10 }),
           "[data-hw]": (el) => {
             const h = state.homework.find((h) => h.id === el.dataset.hw);
             const left = h.skills.flatMap((id) => Array(Math.max(0, h.target - (h.perSkill[id] || 0))).fill(id)).filter((id) => GY.skills[id]);
@@ -63,12 +72,18 @@
       );
     },
 
+    async missions() {
+      await load();
+      GY.learn.missions(state, () => S.home());
+    },
+
     async chapter(i) {
       await load();
       const ch = syllabus()[i];
       ui.show(
-        `${topbar("Map", esc(ch.title))}
-        ${ch.skills.filter((id) => GY.skills[id]).map((id) => { const d = GY.skills[id], k = stat(id); return `<div class="card"><div class="row"><span class="icon">${d.icon}</span><div class="grow"><h3>${esc(d.title)}</h3>${ui.stars(k?.m, k?.n)} <span class="small muted">${k ? (k.mastered ? "Mastered!" : `Level ${k.level}`) : "Not started"}</span></div></div><div class="row"><button data-learn="${id}">📖 Learn</button><button class="primary grow" data-practise="${id}">▶ Practise</button></div></div>`; }).join("")}
+        `${topbar("Journey", esc(ch.title))}
+        ${ch.skills.filter((id) => GY.skills[id]).map((id) => { const d = GY.skills[id], k = stat(id), seen = state.student.learned.includes(id); return `<article class="card topic strand-${GY.tone(d)}"><div class="row"><span class="badge-icon">${d.icon}</span><div class="grow"><h3>${esc(d.title)}</h3>${ui.stars(k?.m, k?.n)} <span class="small muted">${k ? (k.mastered ? "Mastered!" : `Level ${k.level}`) : ""}</span></div></div>
+          ${GY.lessons[id] ? `<p class="hook">${GY.lessons[id].why.hook}</p>` : ""}<div class="row"><button class="primary grow" data-learn="${id}">${seen ? "✓ Explore again" : "Discover why"}</button><button data-practise="${id}">Practise</button></div></article>`; }).join("")}
         <button class="sun big" data-boss>⚔️ Boss Battle</button>`,
         {
           "[data-back]": () => S.home(),
@@ -80,24 +95,10 @@
     },
 
     learn(id, chapter) {
-      const d = GY.skills[id], l = d.learn;
-      let step = 0;
-      const draw = () => {
-        ui.show(
-          `${topbar("Back", `${d.icon} ${esc(d.title)}`)}
-          <div class="card"><div class="row">${ui.mascot()}<p class="grow"><b>${l.idea}</b></p></div><button data-say>🔊 Read aloud</button></div>
-          ${l.steps.slice(0, step).map((s, n) => `<div class="card row"><span class="pill">${n + 1}</span><span class="grow">${s}</span></div>`).join("")}
-          ${step < l.steps.length ? `<button class="primary big" data-next>Show step ${step + 1}</button>`
-            : `<div class="card"><h3>✏️ Example</h3><p>${l.example.q}</p><p class="hint">${l.example.a}</p></div><button class="sun big" data-try>Now you try! ▶</button>`}`,
-          {
-            "[data-back]": () => S.chapter(chapter),
-            "[data-say]": () => ui.speak([l.idea, ...l.steps.slice(0, step), step === l.steps.length ? l.example.q + ". " + l.example.a : ""].join(". ")),
-            "[data-next]": () => { step++; draw(); window.scrollTo(0, document.body.scrollHeight); },
-            "[data-try]": () => S.play({ title: d.title, skills: [id], count: 8, chapter }),
-          }
-        );
-      };
-      draw();
+      GY.learn.lesson(id, {
+        back: () => (chapter === undefined ? S.home() : S.chapter(chapter)),
+        practise: () => S.play({ title: GY.skills[id].title, skills: [id], count: 8, chapter }),
+      });
     },
 
     /** A round of questions. */
@@ -140,7 +141,7 @@
           res.badges.forEach((b) => ui.toast(`${b.icon} New badge: ${b.title}!`));
           ui.app.querySelector("[data-hint]").disabled = true;
           const praise = ["Shabash!", "Brilliant!", "Superb!", "You got it!", "Fantastic!"][n % 5];
-          below.innerHTML = `<div class="feedback ${res.correct ? "ok" : "no"}"><div class="row">${ui.mascot(res.correct ? "wow" : "sad")}<div class="grow"><h3>${res.correct ? `${praise} +${res.xp} XP` : esc(res.note || "Not quite. Let’s see why.")}</h3>${res.correct ? "" : `<p>Answer: <b>${GY.answerText(q)}</b></p><p>${q.explain}</p>`}</div></div><button class="primary big" data-next>${n === count ? "See results" : "Next"} →</button></div>`;
+          below.innerHTML = `<div class="feedback ${res.correct ? "ok" : "no"}"><div class="row">${ui.mascot(res.correct ? "wow" : "sad")}<div class="grow"><h3>${res.correct ? `${praise} +${res.xp} XP` : esc(res.note || "Not quite. Let’s see why.")}</h3>${res.correct ? "" : `<p>Answer: <b>${GY.answerText(q)}</b></p><p>${q.explain}</p>${GY.lessons[skill] ? `<details><summary>But why does it work?</summary><ul>${GY.lessons[skill].because.points.map((p) => `<li>${p}</li>`).join("")}</ul></details>` : ""}`}</div></div><button class="primary big" data-next>${n === count ? "See results" : "Next"} →</button></div>`;
           const btn = below.querySelector("[data-next]");
           btn.addEventListener("click", next);
           btn.focus({ preventScroll: true });
@@ -170,7 +171,7 @@
       const mastered = Object.values(s.skills).filter((k) => k.mastered).length;
       const items = [...state.starters.map((id) => ({ id, cost: 0 })), ...state.shop];
       ui.show(
-        `${topbar("Map", "My Room")}
+        `${topbar("Home", "My Room")}
         <div class="card row"><span class="avatar">${esc(s.avatar)}</span><div class="grow"><h3>${esc(s.name)}</h3><p class="small muted">${esc(state.class.name)} · Roll ${esc(s.roll)}</p></div></div>
         <div class="tiles"><div class="card"><span class="small muted">Questions solved</span><b>${s.total}</b></div><div class="card"><span class="small muted">Correct</span><b>${s.total ? Math.round((s.right / s.total) * 100) : 0}%</b></div><div class="card"><span class="small muted">Skills mastered</span><b>${mastered}</b></div></div>
         <h2>Badges</h2><div class="grid">${state.badges.map((b) => { const got = s.badges.includes(b.id); return `<div class="card center" style="opacity:${got ? 1 : 0.45}"><div class="icon">${got ? b.icon : "🔒"}</div><b>${esc(b.title)}</b><div class="small muted">${esc(b.desc)}</div></div>`; }).join("")}</div>

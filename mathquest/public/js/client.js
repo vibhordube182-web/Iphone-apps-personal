@@ -89,6 +89,14 @@
         levels[e.i + skill] = res.level;
       }
     }
+    const lessonIds = skills.filter((id) => GY.lessons[id]);
+    kids.forEach((k, i) => {
+      if (k.never) return;
+      setClock(now - (k.stops + 1) * DAY);
+      for (const skill of r.sample(lessonIds, Math.min(lessonIds.length, Math.round(k.keen * k.ability * 14)))) core.call("lessonDone", { token: k.token, skill });
+      const m = Object.values(GY.missions).filter((m) => m.grades.includes(6));
+      if (m.length && k.keen > 0.6) core.call("missionDone", { token: k.token, mission: m[i % m.length].id, right: 3 + (i % 3) });
+    });
     setClock(now);
     return { code, hw };
   };

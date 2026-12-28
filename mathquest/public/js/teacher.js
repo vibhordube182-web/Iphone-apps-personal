@@ -14,8 +14,8 @@
   function csv(r) {
     const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
     const ids = r.skills.map((s) => s.id);
-    const head = ["Roll", "Name", "Questions", "Accuracy %", "Minutes this week", "Skills mastered", "Flags", ...ids.map((i) => title(i) + " (mastery %)")];
-    const rows = r.students.map((s) => [s.roll, s.name, s.total, s.accuracy == null ? "" : Math.round(s.accuracy * 100), s.weekMin, s.mastered, s.flags.join("; "), ...ids.map((i) => (s.skills[i] ? Math.round(s.skills[i].m * 100) : ""))]);
+    const head = ["Roll", "Name", "Questions", "Accuracy %", "Minutes this week", "Skills mastered", "Whys explored", "Flags", ...ids.map((i) => title(i) + " (mastery %)")];
+    const rows = r.students.map((s) => [s.roll, s.name, s.total, s.accuracy == null ? "" : Math.round(s.accuracy * 100), s.weekMin, s.mastered, s.learned.length, s.flags.join("; "), ...ids.map((i) => (s.skills[i] ? Math.round(s.skills[i].m * 100) : ""))]);
     return [head, ...rows].map((l) => l.map(cell).join(",")).join("\r\n");
   }
 
@@ -26,7 +26,8 @@
       return `<h2>Where to teach again</h2>
         ${focus.length ? focus.map((s) => `<div class="card"><div class="row between"><h3>${esc(title(s.id))}</h3><span><b>${s.weak.length} of ${s.tried}</b> need help</span></div>
           <div class="stack" role="img" aria-label="${s.weak.length} need help, ${s.mid.length} getting there, ${s.strong} strong">${[["weak", s.weak.length, "bad"], ["mid", s.mid.length, "warn"], ["strong", s.strong, "good"]].filter((x) => x[1]).map(([, n, c]) => `<i style="flex:${n};background:var(--${c})" title="${n}"></i>`).join("")}</div>
-          <p class="small">Need help: ${names(s.weak)}</p><button data-assign="${s.id}">📚 Set homework on this</button></div>`).join("") : `<div class="card muted">No class-wide weak spots yet. They appear once students have practised.</div>`}
+          <p class="small">Need help: ${names(s.weak)}</p>
+          ${(() => { const unread = s.weak.filter((w) => !r.students.find((x) => x.id === w.id).learned.includes(s.id)).length; return GY.lessons[s.id] ? `<p class="small muted">${unread ? `🔍 ${unread} of them have not opened the “why” lesson yet.` : "🔍 All of them have opened the “why” lesson, so try explaining it a different way in class."}</p>` : ""; })()}<button data-assign="${s.id}">📚 Set homework on this</button></div>`).join("") : `<div class="card muted">No class-wide weak spots yet. They appear once students have practised.</div>`}
         <h2>Common mistakes</h2>
         ${r.misconceptions.slice(0, 8).map((m) => `<div class="card"><h3>${esc(GY.tags[m.tag] || m.tag)}</h3><p class="small muted">${esc(title(m.skill))} · ${m.students.length} student${m.students.length > 1 ? "s" : ""} · ${m.times} times in the last 30 days</p><p class="small">${names(m.students)}</p></div>`).join("") || `<div class="card muted">No repeated mistakes yet.</div>`}
         <h2>Students who need attention</h2>
@@ -40,8 +41,8 @@
         </tbody></table></div><p class="small muted">Numbers are mastery out of 100. It weighs recent answers more, and harder questions count for more.</p>`;
     },
     Students(r) {
-      return `<h2>Students</h2><div class="card scroll"><table><thead><tr><th>Roll</th><th>Name</th><th>This week</th><th>Accuracy</th><th>Mastered</th><th>Weak skills</th></tr></thead><tbody>
-        ${r.students.map((s) => `<tr><td>${esc(s.roll)}</td><td><button class="link" data-student="${s.id}">${esc(s.name)}</button></td><td>${s.weekN} qs · ${s.weekMin} min</td><td>${pct(s.weekAcc)}</td><td>${s.mastered}</td><td class="small">${esc(s.weak.map(title).join(", ") || "–")}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No students yet. Share the class code.</td></tr>`}
+      return `<h2>Students</h2><div class="card scroll"><table><thead><tr><th>Roll</th><th>Name</th><th>This week</th><th>Accuracy</th><th>Mastered</th><th>Whys explored</th><th>Weak skills</th></tr></thead><tbody>
+        ${r.students.map((s) => `<tr><td>${esc(s.roll)}</td><td><button class="link" data-student="${s.id}">${esc(s.name)}</button></td><td>${s.weekN} qs · ${s.weekMin} min</td><td>${pct(s.weekAcc)}</td><td>${s.mastered}</td><td>${s.learned.length}</td><td class="small">${esc(s.weak.map(title).join(", ") || "–")}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No students yet. Share the class code.</td></tr>`}
         </tbody></table></div><button data-csv>⬇️ Export to Excel (CSV)</button><div id="csv"></div>`;
     },
     Homework(r) {
@@ -60,7 +61,7 @@
       const data = await ui.attempt(() => api("classes"));
       if (!data) return;
       ui.show(
-        `<div class="row between"><h1>Welcome, ${esc(data.name)}</h1><button data-out>Sign out</button></div>
+        `<div class="teach-head row between"><div><p class="eyebrow">Kyun? for teachers</p><h1>Welcome, ${esc(data.name)}</h1></div><button data-out>Sign out</button></div>
         <div class="grid">${data.classes.map((c) => `<button class="tile" data-class="${c.code}"><b>${esc(c.name)}</b><div class="small muted">Class ${c.grade} · ${c.board} · ${c.students} students</div><div class="small">Code: <b>${c.code}</b></div></button>`).join("")}</div>
         <form class="card" data-new><h3>Create a class</h3><label for="cn">Class name</label><input id="cn" placeholder="e.g. 6 – A" required maxlength="40">
           <div class="row"><div class="grow"><label for="cb">Board</label><select id="cb"><option>CBSE</option><option>ICSE</option></select></div><div class="grow"><label for="cg">Class</label><select id="cg">${[5, 6, 7, 8].map((g) => `<option>${g}</option>`).join("")}</select></div></div>
@@ -84,8 +85,7 @@
       const acc = active.length ? active.reduce((t, s) => t + s.weekAcc, 0) / active.length : null;
       ui.show(
         `<div class="row between"><button data-back>← Classes</button><button data-refresh>↻ Refresh</button></div>
-        <h1>${esc(r.class.name)} <span class="muted small">Class ${r.class.grade} · ${r.class.board}</span></h1>
-        <p>Students join with code <span class="code">${r.class.code}</span></p>
+        <div class="teach-head row between"><div><p class="eyebrow">Class ${r.class.grade} · ${r.class.board}</p><h1>${esc(r.class.name)}</h1></div><p class="join">Join code<br><span class="code">${r.class.code}</span></p></div>
         <div class="tiles"><div class="card"><span class="small muted">Students</span><b>${r.students.length}</b></div><div class="card"><span class="small muted">Practised this week</span><b>${active.length}</b></div><div class="card"><span class="small muted">Average accuracy this week</span><b>${pct(acc)}</b></div><div class="card"><span class="small muted">Questions this week</span><b>${r.students.reduce((t, s) => t + s.weekN, 0)}</b></div></div>
         <div class="card"><h3>Questions answered per day</h3>${activity(r.activity, "n", "questions")}</div>
         <div class="tabs" role="tablist">${Object.keys(views).map((t) => `<button role="tab" aria-selected="${t === tab}" data-tab="${t}">${t}</button>`).join("")}</div>
@@ -138,7 +138,7 @@
         `<button data-back>← ${esc(report.class.name)}</button>
         <div class="row"><span class="avatar">${esc(s.avatar)}</span><div class="grow"><h1>${esc(s.name)}</h1><p class="muted">Roll ${esc(s.roll)} · last practised ${s.idleDays == null ? "never" : s.idleDays === 0 ? "today" : s.idleDays + " days ago"}</p></div></div>
         ${s.flags.length ? `<div class="card"><h3>⚠️ Watch</h3>${s.flags.map((f) => `<p>${esc(f)}</p>`).join("")}</div>` : ""}
-        <div class="tiles"><div class="card"><span class="small muted">Questions (all time)</span><b>${s.total}</b></div><div class="card"><span class="small muted">Accuracy (all time)</span><b>${pct(s.accuracy)}</b></div><div class="card"><span class="small muted">Minutes this week</span><b>${s.weekMin}</b></div><div class="card"><span class="small muted">Skills mastered</span><b>${s.mastered}</b></div></div>
+        <div class="tiles"><div class="card"><span class="small muted">Questions (all time)</span><b>${s.total}</b></div><div class="card"><span class="small muted">Accuracy (all time)</span><b>${pct(s.accuracy)}</b></div><div class="card"><span class="small muted">Minutes this week</span><b>${s.weekMin}</b></div><div class="card"><span class="small muted">Skills mastered</span><b>${s.mastered}</b></div><div class="card"><span class="small muted">Whys explored</span><b>${s.learned.length}</b></div><div class="card"><span class="small muted">Real-life missions</span><b>${s.missions}</b></div></div>
         <div class="card"><h3>Questions per day</h3>${activity(s.days, "n", "questions")}</div>
         <div class="card"><h3>In short</h3><p><b>Strong at:</b> ${esc(by("strong").slice(-5).map((d) => title(d.id)).join(", ") || "nothing yet")}</p><p><b>Needs help with:</b> ${esc(by("weak").map((d) => title(d.id)).join(", ") || "nothing right now")}</p></div>
         <div class="card"><h3>Mistakes this child repeats</h3>${s.mistakes.filter((m) => m.n >= 2).map((m) => `<p>• ${esc(GY.tags[m.tag] || m.tag)} <span class="small muted">(${m.n}× in ${esc(title(m.skill))})</span></p>`).join("") || '<p class="muted">None yet.</p>'}</div>

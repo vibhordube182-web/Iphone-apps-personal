@@ -84,7 +84,7 @@
         "Percentages": () => [["50%", f(1, 2)], ["25%", f(1, 4)], ["75%", f(3, 4)], ["20%", f(1, 5)], ["10%", f(1, 10)], ["40%", f(2, 5)], ["5%", f(1, 20)], ["60%", f(3, 5)]],
         "Squares": () => [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15].map((n) => [`${n}²`, String(n * n)]),
       };
-      ui.show(`<button data-back>← Map</button><h1>🃏 Memory Match</h1><div class="grid">${Object.keys(SETS).map((k) => `<button class="tile" data-set="${esc(k)}"><b>${esc(k)}</b></button>`).join("")}</div>`,
+      ui.show(`<button data-back>← Home</button><h1>🃏 Memory Match</h1><div class="grid">${Object.keys(SETS).map((k) => `<button class="tile" data-set="${esc(k)}"><b>${esc(k)}</b></button>`).join("")}</div>`,
         { "[data-back]": () => GY.student.home(), "[data-set]": (el) => start(el.dataset.set) });
       function start(name) {
         const pairs = SETS[name]().sort(() => Math.random() - 0.5).slice(0, 6);

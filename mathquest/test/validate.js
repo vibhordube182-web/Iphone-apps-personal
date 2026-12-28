@@ -2,6 +2,7 @@
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const js = path.join(__dirname, "../public/js");
 require(path.join(js, "lib.js"));
+require(path.join(js, "labs.js"));
 const only = process.argv.slice(2);
 for (const f of fs.readdirSync(path.join(js, "skills")).sort()) if (!only.length || only.includes(f)) require(path.join(js, "skills", f));
 const GY = globalThis.GY;
@@ -49,5 +50,44 @@ for (const s of Object.values(GY.skills)) {
     }
   } catch (e) { failures++; console.error(`✗ ${s.id}: ${e.message.slice(0, 700)}`); }
 }
+// Lessons ("why") and missions.
+const lessonDir = path.join(js, "lessons");
+const onlyLessons = only.filter((f) => f.startsWith("lessons/")).map((f) => f.slice(8));
+for (const f of fs.readdirSync(lessonDir).sort()) if (!only.length || onlyLessons.includes(f)) require(path.join(lessonDir, f));
+const str = (v, what, min = 8) => assert(typeof v === "string" && v.trim().length >= min, `${what} missing or too short`);
+const quiz = (t, where) => {
+  str(t.q, where + ".q"); str(t.explain, where + ".explain");
+  assert(Array.isArray(t.options) && t.options.length >= 2 && t.options.length <= 4, where + " needs 2-4 options");
+  assert.strictEqual(new Set(t.options).size, t.options.length, where + " duplicate options");
+  assert(Number.isInteger(t.answer) && t.options[t.answer] !== undefined, where + " answer must be an option index");
+};
+for (const [id, l] of Object.entries(GY.lessons)) {
+  try {
+    assert(!BAD.test(JSON.stringify(l)), "bad text");
+    str(l.why.hook, "why.hook"); str(l.why.story, "why.story", 60); str(l.why.calculator, "why.calculator", 30);
+    assert(l.why.uses.length === 3, "why.uses needs 3");
+    for (const u of l.why.uses) { str(u.icon, "uses.icon", 1); str(u.who, "uses.who", 3); str(u.how, "uses.how"); }
+    quiz(l.think, "think");
+    str(l.because.title, "because.title"); assert(l.because.points.length >= 2, "because.points needs 2+");
+    assert(GY.labTypes.includes(l.lab.type), "unknown lab type " + l.lab.type);
+    assert(Array.isArray(l.lab.tryThis) && l.lab.tryThis.length >= 2, "lab.tryThis needs 2+");
+    const m = GY.labModel(l.lab), values = Object.fromEntries(m.controls.map((c) => [c.id, c.value]));
+    const out = m.render(values, JSON.parse(JSON.stringify(m.init || {})));
+    assert(!BAD.test(out.view + out.say), "lab renders bad text");
+    for (const c of m.controls) for (const end of [c.min, c.max]) { const o = m.render({ ...values, [c.id]: end }, JSON.parse(JSON.stringify(m.init || {}))); assert(!BAD.test(o.view + o.say), `lab bad at ${c.id}=${end}`); }
+  } catch (e) { failures++; console.error(`✗ lesson ${id}: ${e.message.slice(0, 300)}`); }
+}
+for (const [id, m] of Object.entries(GY.missions)) {
+  try {
+    assert(!BAD.test(JSON.stringify(m)), "bad text");
+    str(m.title, "title", 3); str(m.blurb, "blurb", 20); str(m.icon, "icon", 1);
+    assert(m.grades.length && m.grades.every((g) => [5, 6, 7, 8].includes(g)), "grades");
+    assert(m.skills.length && m.skills.every((s) => typeof s === "string"), "skills");
+    assert(m.scenes.length >= 4 && m.scenes.length <= 6, "4-6 scenes");
+    m.scenes.forEach((s, i) => { str(s.text, `scene ${i} text`, 20); quiz(s, `scene ${i}`); });
+  } catch (e) { failures++; console.error(`✗ mission ${id}: ${e.message.slice(0, 300)}`); }
+}
+if (!only.length) for (const id of Object.keys(GY.skills)) if (!GY.lessons[id]) { failures++; console.error("✗ no lesson for " + id); }
+console.log(`${Object.keys(GY.lessons).length} lessons, ${Object.keys(GY.missions).length} missions`);
 console.log(`${Object.keys(GY.skills).length} skills checked, ${failures} failing, ${Object.keys(GY.tags).length} misconception tags`);
 process.exitCode = failures ? 1 : 0;

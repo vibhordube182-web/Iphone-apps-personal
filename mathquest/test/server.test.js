@@ -42,6 +42,14 @@ test("teacher and student flow, permissions, persistence", async (t) => {
   assert.equal((await call("classReport", { code }, kid)).status, 401, "students cannot use teacher actions");
   assert.equal((await call("constructor", {})).status, 404);
 
+  const lesson = Object.keys(GY.lessons)[0];
+  assert.equal((await call("lessonDone", { skill: lesson }, kid)).xp, 25);
+  assert.equal((await call("lessonDone", { skill: lesson }, kid)).xp, 0, "a lesson is rewarded once");
+  const mission = Object.values(GY.missions)[0];
+  assert.ok((await call("missionDone", { mission: mission.id, right: 999 }, kid)).xp <= 20 + mission.scenes.length * 10, "score is capped");
+  assert.equal((await call("lessonDone", { skill: "constructor" }, kid)).status, 400);
+  assert.deepEqual((await call("studentReport", { id }, teacher)).learned, [lesson]);
+
   const { pin } = await call("resetPin", { id }, teacher);
   assert.equal((await call("studentLogin", { classCode: code, roll: "7", pin })).status, 200);
 

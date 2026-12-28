@@ -1,4 +1,4 @@
-/* Ganit Yatra - Geometry and Measurement skills (classes 5-8, CBSE and ICSE). */
+/* Kyun? - Geometry and Measurement skills (classes 5-8, CBSE and ICSE). */
 (function (root) {
   const GY = root.GY;
   const { inr, frac, round } = GY.math;

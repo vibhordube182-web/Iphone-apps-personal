@@ -1,4 +1,4 @@
-# Ganit Yatra
+# Kyun?
 
 A maths adventure web app for classes 5 to 8, mapped to CBSE (NCERT) and ICSE chapters, with a teacher dashboard.
 
@@ -8,12 +8,14 @@ A maths adventure web app for classes 5 to 8, mapped to CBSE (NCERT) and ICSE ch
 node server.js          # http://localhost:8080  (Node 18+, no npm install)
 ```
 
-`npm run demo` builds `dist/ganit-yatra-demo.html`, one file that opens in any browser with a sample class of 24 made-up students. Demo data stays in that browser.
+`npm run demo` builds `dist/kyun-demo.html`, one file that opens in any browser with a sample class of 24 made-up students. Demo data stays in that browser.
 
 ## What is in it
 
 **Students** join with a class code, roll number and 4-digit PIN (no email or phone).
-- A chapter map for their board and class, with a short lesson for every skill
+- A "why" lesson for every skill: a real situation, who uses it, what a calculator can't do, a decision to make, a hands-on model, and why the rule works
+- Real-life missions: short stories where maths gets something done
+- A chapter journey for their board and class
 - Practice that gets harder or easier with each child, with hints and worked answers
 - Today's Mission, Boss Battles, Rocket Sprint, Memory Match
 - XP, coins, streaks, badges, avatars, a class team goal, read-aloud
@@ -49,9 +51,11 @@ The JSON file store suits one school. Move to a real database before many school
 ```
 server.js              static files + JSON API
 public/js/core.js      accounts, grading, analytics (also runs in the browser demo)
-public/js/skills/      question generators, lessons and mistake tags
+public/js/skills/      question generators and mistake tags
+public/js/lessons/     "why" lessons and real-life missions
+public/js/labs.js      hands-on models used by the lessons
 public/js/syllabus.js  board/class/chapter -> skills
 test/                  npm test
 ```
 
-To add a skill: call `GY.skill({...})` in a file under `public/js/skills/`, list the file in `public/index.html`, add the id to `syllabus.js`, run `npm test`.
+To add a skill: call `GY.skill({...})` in `public/js/skills/` and `GY.lesson(id, {...})` in `public/js/lessons/`, add the id to `syllabus.js`, run `npm test`. New files must also be listed in `public/index.html`.

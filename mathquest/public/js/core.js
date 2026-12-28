@@ -1,4 +1,4 @@
-/* Ganit Yatra data core: accounts, grading, progress and teacher analytics.
+/* Kyun? data core: accounts, grading, progress and teacher analytics.
    Runs unchanged in Node (server.js) and in the browser (demo mode). */
 (function (root) {
   const GY = (root.GY = root.GY || {});
@@ -17,6 +17,9 @@
     { id: "streak7", icon: "🗓️", title: "Full Week", desc: "Practise 7 days in a row", test: (s) => s.streak >= 7 },
     { id: "master1", icon: "⭐", title: "Skill Master", desc: "Master one skill", test: (s) => masteredCount(s) >= 1 },
     { id: "master10", icon: "🏆", title: "Champion", desc: "Master 10 skills", test: (s) => masteredCount(s) >= 10 },
+    { id: "curious", icon: "🔍", title: "Curious Mind", desc: "Discover why for 5 topics", test: (s) => Object.keys(s.learned || {}).length >= 5 },
+    { id: "why20", icon: "🦉", title: "Why Wizard", desc: "Discover why for 20 topics", test: (s) => Object.keys(s.learned || {}).length >= 20 },
+    { id: "hero", icon: "🦸", title: "Real-world Hero", desc: "Finish a real-life mission", test: (s) => Object.keys(s.missions || {}).length >= 1 },
     { id: "boss", icon: "⚔️", title: "Boss Beater", desc: "Win a boss battle", test: (s) => s.bosses >= 1 },
     { id: "comeback", icon: "💪", title: "Never Give Up", desc: "Turn a weak skill into a strong one", test: (s) => Object.values(s.skills).some((k) => k.wasWeak && k.m >= 0.7) },
   ];
@@ -62,7 +65,13 @@
     const weekXp = (s) => Array.from({ length: 7 }, (_, i) => s.days[dayKey(env.now() - i * DAY)]?.xp || 0).reduce((a, b) => a + b, 0);
     const lastDays = (s, n) => Array.from({ length: n }, (_, i) => { const d = dayKey(env.now() - (n - 1 - i) * DAY); const v = s.days[d] || {}; return { day: d, n: v.n || 0, c: v.c || 0, ms: v.ms || 0 }; });
 
+    const award = (s) => {
+      const won = BADGES.filter((b) => !s.badges.includes(b.id) && b.test(s));
+      s.badges.push(...won.map((b) => b.id));
+      return won.map(({ icon, title }) => ({ icon, title }));
+    };
     const publicStudent = (s) => ({
+      learned: Object.keys(s.learned || {}), missions: s.missions || {},
       id: s.id, name: s.name, roll: s.roll, avatar: s.avatar, owned: s.owned, xp: s.xp, coins: s.coins, streak: streakNow(s),
       total: s.total, right: s.right, badges: s.badges,
       today: s.days[dayKey(env.now())] || { n: 0, c: 0, ms: 0, xp: 0 },
@@ -92,7 +101,7 @@
       return {
         id: s.id, name: s.name, roll: s.roll, avatar: s.avatar, total: s.total, accuracy: s.total ? s.right / s.total : null,
         weekN: n, weekAcc: n ? c / n : null, weekMin: Math.round(week.reduce((t, d) => t + d.ms, 0) / 60000),
-        mastery, mastered: masteredCount(s), weak, idleDays, streak: streakNow(s), flags,
+        mastery, mastered: masteredCount(s), weak, learned: Object.keys(s.learned || {}), missions: Object.keys(s.missions || {}).length, idleDays, streak: streakNow(s), flags,
         skills: Object.fromEntries(Object.entries(s.skills).map(([id, k]) => [id, { n: k.n, m: k.m, band: band(k) }])),
       };
     }
@@ -128,7 +137,7 @@
         db.students[id] = {
           id, classCode: code, name, roll, pin: secret(pin), avatar: AVATARS.includes(avatar) ? avatar : AVATARS[0], owned: [],
           joined: env.now(), lastActive: 0, lastDay: "", streak: 0, xp: 0, coins: 0, total: 0, right: 0, row: 0, bestRow: 0, bosses: 0,
-          skills: {}, tags: {}, days: {}, recent: [], seeds: [], badges: [], hw: {},
+          skills: {}, tags: {}, days: {}, learned: {}, missions: {}, recent: [], seeds: [], badges: [], hw: {},
         };
         return { token: session("student", id) };
       },
@@ -186,18 +195,36 @@
         s.recent.push({ t: now, s: skill, l: level, ok, ms, tag: res.tag || undefined }); if (s.recent.length > 150) s.recent.shift();
         if (ok) for (const a of assignmentsOf(s.classCode)) if (a.skills.includes(skill)) { const p = (s.hw[a.id] = s.hw[a.id] || {}); p[skill] = (p[skill] || 0) + 1; }
 
-        const won = BADGES.filter((b) => !s.badges.includes(b.id) && b.test(s));
-        s.badges.push(...won.map((b) => b.id));
-        return { correct: ok, note: res.note, xp, coins, level: k.level, mastery: k.m, mastered: isMastered(k), badges: won.map(({ icon, title }) => ({ icon, title })) };
+        return { correct: ok, note: res.note, xp, coins, level: k.level, mastery: k.m, mastered: isMastered(k), badges: award(s) };
       },
 
       bossWin({ token }) {
         const s = who(token, "student");
         need(s.recent.slice(-12).filter((a) => a.ok).length >= 8, "Keep practising!");
         s.bosses++; s.coins += 20;
-        const won = BADGES.filter((b) => !s.badges.includes(b.id) && b.test(s));
-        s.badges.push(...won.map((b) => b.id));
-        return { coins: 20, badges: won.map(({ icon, title }) => ({ icon, title })) };
+        return { coins: 20, badges: award(s) };
+      },
+      /** A finished "why" lesson. Rewarded once, so reading is worth as much as quizzing. */
+      lessonDone({ token, skill }) {
+        const s = who(token, "student");
+        need(Object.prototype.hasOwnProperty.call(GY.lessons, skill), "Unknown lesson.");
+        s.learned = s.learned || {};
+        const first = !s.learned[skill];
+        s.lastActive = env.now();
+        if (first) { s.learned[skill] = env.now(); s.xp += 25; s.coins += 5; }
+        return { xp: first ? 25 : 0, coins: first ? 5 : 0, badges: award(s) };
+      },
+      missionDone({ token, mission, right }) {
+        const s = who(token, "student"), m = GY.missions[mission];
+        need(m && Object.prototype.hasOwnProperty.call(GY.missions, mission), "Unknown mission.");
+        right = Math.min(Math.max(Math.round(Number(right)) || 0, 0), m.scenes.length);
+        s.missions = s.missions || {};
+        const first = !(mission in s.missions);
+        s.missions[mission] = Math.max(s.missions[mission] || 0, right);
+        s.lastActive = env.now();
+        const xp = first ? 20 + right * 10 : 0, coins = first ? 5 + right * 2 : 0;
+        s.xp += xp; s.coins += coins;
+        return { xp, coins, badges: award(s) };
       },
       avatar({ token, avatar }) {
         const s = who(token, "student"), item = SHOP.find((i) => i.id === avatar);
@@ -282,7 +309,7 @@
         return {};
       },
     };
-    const WRITES = new Set(["teacherSignup", "teacherLogin", "studentJoin", "studentLogin", "logout", "submit", "bossWin", "avatar", "createClass", "createAssignment", "deleteAssignment", "resetPin", "removeStudent"]);
+    const WRITES = new Set(["teacherSignup", "teacherLogin", "studentJoin", "studentLogin", "logout", "submit", "bossWin", "lessonDone", "missionDone", "avatar", "createClass", "createAssignment", "deleteAssignment", "resetPin", "removeStudent"]);
     return {
       db, writes: WRITES,
       call(name, args) {

@@ -1,4 +1,4 @@
-/* Ganit Yatra - fractions, decimals, rational numbers, percentages, money, ratio and speed (classes 5-8). */
+/* Kyun? - fractions, decimals, rational numbers, percentages, money, ratio and speed (classes 5-8). */
 (function (root) {
   const GY = root.GY;
   const { gcd, lcm, inr, sn, frac, simp, round } = GY.math;

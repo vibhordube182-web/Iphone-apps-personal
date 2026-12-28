@@ -1,13 +1,25 @@
-/* Ganit Yatra - shared helpers. Classic script; also loaded by Node (server and tests). */
+/* Kyun? - shared helpers. Classic script; also loaded by Node (server and tests). */
 (function (root) {
   const GY = (root.GY = root.GY || {});
   GY.skills = {};
   GY.tags = {};
+  GY.lessons = {};
+  GY.missions = {};
 
   /** Register a skill. See test/validate.js for the contract every question must meet. */
   GY.skill = function (def) {
     if (GY.skills[def.id]) throw new Error("duplicate skill " + def.id);
     GY.skills[def.id] = def;
+  };
+  /** The "why" lesson for a skill. See test/validate.js for the contract. */
+  GY.lesson = function (skillId, def) {
+    if (GY.lessons[skillId]) throw new Error("duplicate lesson " + skillId);
+    GY.lessons[skillId] = def;
+  };
+  /** A multi-step real-life story where maths is the tool. */
+  GY.mission = function (def) {
+    if (GY.missions[def.id]) throw new Error("duplicate mission " + def.id);
+    GY.missions[def.id] = def;
   };
   /** Register misconception tags: {tagId: "Sentence a teacher can act on"} */
   GY.addTags = function (map) { Object.assign(GY.tags, map); };

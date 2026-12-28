@@ -8,7 +8,8 @@
     welcome() {
       const demo = !GY.client.server;
       ui.show(
-        `<div class="card hero center">${ui.mascot("wow")}<h1>Ganit Yatra</h1><p>Your maths adventure · Classes 5 to 8 · CBSE &amp; ICSE</p></div>
+        `<div class="welcome"><p class="brand">Kyun<span>?</span></p><h1>Maths that answers<br>“but why?”</h1><p>For Classes 5 to 8 · CBSE and ICSE</p>
+          <div class="bubbles" aria-hidden="true"><span>Why learn fractions?</span><span>Who even uses x?</span><span>Why is − × − = + ?</span></div>${ui.mascot("wow")}</div>
         ${demo ? `<div class="card"><h3>👀 Demo mode</h3><p class="small">A sample class with made-up students. Everything stays in this browser.</p>
           <button class="sun big" data-demo-s>🎒 Play as a student</button><p></p><button class="primary big" data-demo-t>🧑‍🏫 See the teacher dashboard</button>
           <p class="center"><button class="link" data-reset>Reset demo</button></p></div>` : ""}
@@ -47,7 +48,7 @@
         ${field("rl", "Roll number", 'maxlength="8" autocomplete="off"')}
         ${field("pn", "Make a 4-digit secret PIN", 'type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password"')}
         <label>Pick your buddy</label><div class="row">${["🐘", "🐯", "🦚", "🐵", "🦊", "🐼", "🦁", "🐸"].map((a) => `<button type="button" data-av="${a}" class="${a === avatar ? "right" : ""}"><span class="icon">${a}</span></button>`).join("")}</div>
-        <p></p><button class="primary big">Start my Yatra!</button></form>`,
+        <p></p><button class="primary big">Start exploring</button></form>`,
         {
           "[data-back]": () => go.welcome(),
           "[data-av]": (el) => { avatar = el.dataset.av; ui.app.querySelectorAll("[data-av]").forEach((b) => b.classList.toggle("right", b === el)); },
