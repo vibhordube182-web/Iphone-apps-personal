@@ -5,3 +5,5 @@ DerivedData/
 build/
 reelmatch/data.json
 _site/
+mathquest/data/
+mathquest/dist/
