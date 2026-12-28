@@ -103,11 +103,20 @@
           },
           "[data-csv]": () => {
             const text = "\ufeff" + csv(r);
-            const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
             const host = ui.app.querySelector("#csv");
-            host.innerHTML = `<div class="card"><p><a href="${url}" download="class-${r.class.code}.csv">Download the CSV file</a></p><p class="small muted">If the download does not start, copy the text below into Excel.</p><textarea rows="6" style="width:100%" readonly aria-label="CSV text"></textarea></div>`;
-            host.querySelector("textarea").value = text.slice(1);
-            host.querySelector("a").click();
+            // Some embedded viewers (window.claude) block downloads, so offer copy there.
+            const canDownload = !window.claude;
+            host.innerHTML = `<div class="card"><button data-get>${canDownload ? "Download the CSV file" : "Copy the CSV text"}</button><p class="small muted">You can also select the text below and paste it into Excel.</p><textarea rows="6" style="width:100%" readonly aria-label="CSV text"></textarea></div>`;
+            const box = host.querySelector("textarea");
+            box.value = text.slice(1);
+            ui.wire(host, { "[data-get]": () => {
+              if (!canDownload) return navigator.clipboard.writeText(box.value).then(() => ui.toast("Copied ✅"), () => { box.select(); ui.toast("Select the text and copy it"); });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+              a.download = `class-${r.class.code}.csv`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            } });
           },
           "form[data-new]": (f) => ui.attempt(async () => {
             await api("createAssignment", { code: r.class.code, title: f.querySelector("#hwt").value, target: f.querySelector("#hwn").value, due: f.querySelector("#hwd").value, skills: [...f.querySelectorAll("[name=sk]:checked")].map((x) => x.value) });
